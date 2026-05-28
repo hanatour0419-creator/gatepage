@@ -1,0 +1,556 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>브랜드몰 종합관리 지표</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f6fa;
+    --surface: #ffffff;
+    --surface2: #eef0f6;
+    --border: rgba(0,0,0,0.08);
+    --border-hover: rgba(0,0,0,0.16);
+    --text: #141620;
+    --text-muted: #5a6080;
+    --text-dim: #9aa0b8;
+    --accent: #3366ff;
+    --accent2: #10b893;
+    --accent6: #18a850;
+  }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(51,102,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(51,102,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Lock screen ── */
+  #lock-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .lock-box {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 44px 40px 36px;
+    width: 360px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.10);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    animation: fadeUp 0.45s ease both;
+  }
+
+  .lock-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: rgba(51,102,255,0.08);
+    border: 1px solid rgba(51,102,255,0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+  }
+
+  .lock-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    text-align: center;
+    letter-spacing: -0.01em;
+    line-height: 1.4;
+  }
+
+  .lock-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: -10px;
+    font-weight: 300;
+  }
+
+  .lock-input-wrap {
+    width: 100%;
+    position: relative;
+  }
+
+  .lock-input {
+    width: 100%;
+    padding: 13px 44px 13px 16px;
+    font-size: 15px;
+    font-family: 'Noto Sans KR', sans-serif;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    letter-spacing: 0.06em;
+  }
+
+  .lock-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(51,102,255,0.1);
+  }
+
+  .lock-input.error {
+    border-color: #e84040;
+    box-shadow: 0 0 0 3px rgba(232,64,64,0.1);
+    animation: shake 0.35s ease;
+  }
+
+  .toggle-pw {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-dim);
+    font-size: 18px;
+    padding: 4px;
+    line-height: 1;
+  }
+
+  .lock-btn {
+    width: 100%;
+    padding: 13px;
+    font-size: 14px;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 500;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    letter-spacing: 0.02em;
+  }
+
+  .lock-btn:hover { opacity: 0.88; }
+  .lock-btn:active { transform: scale(0.98); }
+
+  .lock-error {
+    font-size: 12px;
+    color: #e84040;
+    text-align: center;
+    min-height: 16px;
+    margin-top: -8px;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-7px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  @keyframes unlock {
+    from { opacity: 1; transform: scale(1); }
+    to   { opacity: 0; transform: scale(1.05); }
+  }
+
+  .lock-box.unlocking { animation: unlock 0.28s ease forwards; }
+
+  /* ── Main page ── */
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 60px 32px 80px;
+  }
+
+  .header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 56px;
+  }
+
+  .header-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    background: rgba(51,102,255,0.08);
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid rgba(51,102,255,0.18);
+  }
+
+  .header-title {
+    font-size: clamp(28px, 4vw, 44px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--text);
+  }
+
+  .header-title span { color: var(--accent); }
+
+  .header-sub {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-weight: 300;
+  }
+
+  .header-divider {
+    width: 100%;
+    height: 1px;
+    background: var(--border);
+    margin-top: 20px;
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+  }
+
+  .card {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 24px 24px;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: border-color 0.2s, background 0.2s, transform 0.15s, box-shadow 0.2s;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--card-accent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .card:hover {
+    background: var(--surface2);
+    border-color: var(--border-hover);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  }
+
+  .card:hover::before { opacity: 1; }
+
+  .card-icon-wrap {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: rgba(0,0,0,0.03);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .card-body { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .card-desc {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    margin-top: auto;
+  }
+
+  .card-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .card-arrow {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+  }
+
+  .card:hover .card-arrow {
+    background: var(--card-accent);
+    border-color: var(--card-accent);
+    color: #fff;
+  }
+
+  .card-empty {
+    border-style: dashed;
+    background: transparent;
+    cursor: default;
+    opacity: 0.45;
+    align-items: center;
+    justify-content: center;
+    min-height: 160px;
+    box-shadow: none;
+  }
+
+  .card-empty:hover {
+    transform: none;
+    background: transparent;
+    border-color: var(--border);
+    box-shadow: none;
+  }
+
+  .card-empty-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-dim);
+  }
+
+  .card-empty-inner span:first-child { font-size: 24px; }
+  .card-empty-inner span:last-child { font-size: 12px; letter-spacing: 0.05em; }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent6);
+    display: inline-block;
+    margin-right: 6px;
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .footer {
+    margin-top: 60px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .footer-text { font-size: 12px; color: var(--text-dim); font-weight: 300; }
+  .footer-brand { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-dim); letter-spacing: 0.1em; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .header { animation: fadeUp 0.5s ease both; }
+  .section-label { animation: fadeUp 0.5s 0.15s ease both; }
+  .card:nth-child(1) { animation: fadeUp 0.4s 0.2s ease both; }
+  .card:nth-child(2) { animation: fadeUp 0.4s 0.28s ease both; }
+  .card:nth-child(3) { animation: fadeUp 0.4s 0.36s ease both; }
+  .card:nth-child(4) { animation: fadeUp 0.4s 0.44s ease both; }
+</style>
+</head>
+<body>
+
+<!-- ── Lock screen ── -->
+<div id="lock-screen">
+  <div class="lock-box" id="lock-box">
+    <div class="lock-icon">🔒</div>
+    <p class="lock-title">브랜드몰 종합관리 지표</p>
+    <p class="lock-sub">접근 권한이 필요합니다. 비밀번호를 입력하세요.</p>
+    <div class="lock-input-wrap">
+      <input
+        class="lock-input"
+        id="pw-input"
+        type="password"
+        placeholder="비밀번호 입력"
+        autocomplete="off"
+      />
+      <button class="toggle-pw" id="toggle-pw" type="button" aria-label="비밀번호 표시/숨기기">👁</button>
+    </div>
+    <p class="lock-error" id="lock-error"></p>
+    <button class="lock-btn" id="lock-btn">확인</button>
+  </div>
+</div>
+
+<!-- ── Main content ── -->
+<div class="wrap" id="main-content" style="display:none;">
+
+  <header class="header">
+    <div class="header-eyebrow">BrandMall Analytics Hub</div>
+    <h1 class="header-title">브랜드몰 <span>종합관리</span> 지표</h1>
+    <p class="header-sub">
+      <span class="status-dot"></span>실시간 대시보드 모음 · 지표를 선택하여 분석 화면으로 이동하세요
+    </p>
+    <div class="header-divider"></div>
+  </header>
+
+  <p class="section-label">대시보드 목록</p>
+
+  <div class="grid">
+
+    <a class="card" href="https://hanatour0419-creator.github.io/dashboard/brandmall.html" target="_blank" rel="noopener" style="--card-accent:#10b893;">
+      <div class="card-icon-wrap">📊</div>
+      <div class="card-body">
+        <p class="card-title">브랜드몰 종합 대시보드</p>
+        <p class="card-desc">브랜드몰 주요 성과 지표 및 운영 현황 종합 대시보드</p>
+      </div>
+      <div class="card-meta">
+        <span class="card-tag">성과지표</span>
+        <div class="card-arrow">→</div>
+      </div>
+    </a>
+
+    <a class="card" href="https://hanatour0419-creator.github.io/brandmall_league/brandmall_league.html" target="_blank" rel="noopener" style="--card-accent:#3366ff;">
+      <div class="card-icon-wrap">🏆</div>
+      <div class="card-body">
+        <p class="card-title">광고지원금 리그 분석</p>
+        <p class="card-desc">대리점별 광고지원금 순위 및 매출 리그 종합 분석 · 2026년 1~4월</p>
+      </div>
+      <div class="card-meta">
+        <span class="card-tag">광고지원금</span>
+        <div class="card-arrow">→</div>
+      </div>
+    </a>
+
+    <div class="card card-empty">
+      <div class="card-empty-inner">
+        <span>＋</span>
+        <span>지표 추가 예정</span>
+      </div>
+    </div>
+
+    <div class="card card-empty">
+      <div class="card-empty-inner">
+        <span>＋</span>
+        <span>지표 추가 예정</span>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="footer">
+    <span class="footer-text">필요한 대시보드를 추가해 계속 확장할 수 있습니다.</span>
+    <span class="footer-brand">BRANDMALL · ANALYTICS HUB</span>
+  </footer>
+
+</div>
+
+<script>
+  const CORRECT = 'hanatour7#';
+
+  const lockScreen  = document.getElementById('lock-screen');
+  const lockBox     = document.getElementById('lock-box');
+  const pwInput     = document.getElementById('pw-input');
+  const lockBtn     = document.getElementById('lock-btn');
+  const lockError   = document.getElementById('lock-error');
+  const togglePw    = document.getElementById('toggle-pw');
+  const mainContent = document.getElementById('main-content');
+
+  function tryUnlock() {
+    if (pwInput.value === CORRECT) {
+      lockBox.classList.add('unlocking');
+      setTimeout(() => {
+        lockScreen.style.display = 'none';
+        mainContent.style.display = 'block';
+      }, 300);
+    } else {
+      lockError.textContent = '비밀번호가 올바르지 않습니다.';
+      pwInput.classList.remove('error');
+      void pwInput.offsetWidth;
+      pwInput.classList.add('error');
+      pwInput.value = '';
+      pwInput.focus();
+    }
+  }
+
+  lockBtn.addEventListener('click', tryUnlock);
+  pwInput.addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); });
+  pwInput.addEventListener('input', () => {
+    pwInput.classList.remove('error');
+    lockError.textContent = '';
+  });
+
+  togglePw.addEventListener('click', () => {
+    const isHidden = pwInput.type === 'password';
+    pwInput.type = isHidden ? 'text' : 'password';
+    togglePw.textContent = isHidden ? '🙈' : '👁';
+  });
+
+  pwInput.focus();
+</script>
+</body>
+</html>
